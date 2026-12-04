@@ -47,6 +47,64 @@ function block_data_flex_editor_get_instance(int $instanceid, int $courseid): ar
 }
 
 /**
+ * ブロックがデータベースモジュールのページに置かれていれば、そのデータベースの id を返す。
+ *
+ * 親コンテキストがモジュール（mod_data）のときは cm->instance を使う。
+ * コースのバックアップ・リストア（コピー）でモジュールとブロックが複製されると
+ * 親コンテキストも新しいモジュールのものになるので、紐づけは自動で新しいデータベースに移る。
+ *
+ * @param stdClass $blockinstance  block_instances のレコード
+ * @return int  データベースの id。モジュールのページでなければ 0
+ */
+function block_data_flex_editor_get_bound_dataid(stdClass $blockinstance): int {
+    if (empty($blockinstance->parentcontextid)) {
+        return 0;
+    }
+    $ctx = context::instance_by_id($blockinstance->parentcontextid, IGNORE_MISSING);
+    if (!$ctx || (int)$ctx->contextlevel !== CONTEXT_MODULE) {
+        return 0;
+    }
+    $cm = get_coursemodule_from_id('data', $ctx->instanceid, 0, false, IGNORE_MISSING);
+    return $cm ? (int)$cm->instance : 0;
+}
+
+/**
+ * このブロックが対象にするデータベースの id を決める。
+ *
+ * 1. データベースのページに置かれていれば、そのデータベース（設定の dataid は無視）
+ * 2. それ以外（コーストップなど）は、ブロック設定の dataid
+ *
+ * @param stdClass $blockinstance
+ * @param stdClass $blockcfg
+ * @return int  未設定なら 0
+ */
+function block_data_flex_editor_resolve_dataid(stdClass $blockinstance, stdClass $blockcfg): int {
+    $bound = block_data_flex_editor_get_bound_dataid($blockinstance);
+    if ($bound) {
+        return $bound;
+    }
+    return !empty($blockcfg->dataid) ? (int)$blockcfg->dataid : 0;
+}
+
+/**
+ * 「データベースに戻る」ボタン（対象データベースの一覧画面へのリンク）を返す。
+ *
+ * @param int $dataid
+ * @return string  HTML。データベースが見つからなければ空文字
+ */
+function block_data_flex_editor_back_to_data_link(int $dataid): string {
+    global $DB;
+    if (!$dataid || !$DB->record_exists('data', ['id' => $dataid])) {
+        return '';
+    }
+    return html_writer::link(
+        new moodle_url('/mod/data/view.php', ['d' => $dataid]),
+        '← ' . get_string('back_to_data', 'block_data_flex_editor'),
+        ['class' => 'btn btn-secondary btn-sm mb-3 mr-2']
+    );
+}
+
+/**
  * 更新・削除対象のエントリがすべて「指定 dataid かつ指定ユーザー作成」であることを確認する。
  *
  * エディタの一覧表示は userid で絞り込んでいるが、保存時に送られてくる entryId は
@@ -216,6 +274,7 @@ function block_data_flex_editor_render_user_selector(int $dataid, int $courseid,
 
     echo $OUTPUT->header();
     echo $OUTPUT->heading(get_string('pluginname', 'block_data_flex_editor'));
+    echo block_data_flex_editor_back_to_data_link($dataid);
     echo html_writer::tag('p', get_string('selectuser_intro', 'block_data_flex_editor'));
 
     // 自分のエントリ

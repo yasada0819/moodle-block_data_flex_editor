@@ -26,7 +26,8 @@ $PAGE->set_heading($course->fullname);
 // ブロック設定を取得（このコースに置かれた本プラグインのブロックであることも確認）
 list($blockinstance, $blockcfg) = block_data_flex_editor_get_instance($instanceid, $courseid);
 
-$dataid = isset($blockcfg->dataid) ? (int)$blockcfg->dataid : 0;
+// 対象データベース：DBのページに置かれていればそのDB、それ以外は設定の dataid
+$dataid = block_data_flex_editor_resolve_dataid($blockinstance, $blockcfg);
 
 // フィールド一覧取得
 $fields = [];
@@ -142,6 +143,7 @@ $saveUrl = new moodle_url('/blocks/data_flex_editor/settings.php', [
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('fieldsettings', 'block_data_flex_editor'));
 
+echo block_data_flex_editor_back_to_data_link($dataid);
 echo html_writer::link($backUrl, '← ' . get_string('back_to_course', 'block_data_flex_editor'),
     ['class' => 'btn btn-secondary btn-sm mb-3']);
 

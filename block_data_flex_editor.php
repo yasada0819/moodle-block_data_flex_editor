@@ -39,6 +39,7 @@ class block_data_flex_editor extends block_base {
 
     public function get_content() {
         global $CFG;
+        require_once($CFG->dirroot . '/blocks/data_flex_editor/locallib.php');
 
         if ($this->content !== null) {
             return $this->content;
@@ -61,10 +62,13 @@ class block_data_flex_editor extends block_base {
 
         $links = [];
 
-        // エディタを開くリンク（dataid が設定済みの場合のみ）
-        if (!empty($cfg->dataid)) {
+        // 対象データベース：DBのページに置かれていればそのDB、それ以外は設定の dataid
+        $dataid = block_data_flex_editor_resolve_dataid($this->instance, $cfg);
+
+        // エディタを開くリンク（対象データベースが決まっている場合のみ）
+        if ($dataid) {
             $editorUrl = new moodle_url('/blocks/data_flex_editor/editor.php',
-                array_merge($params, ['dataid' => (int)$cfg->dataid]));
+                array_merge($params, ['dataid' => $dataid]));
             $label = !empty($cfg->title) ? $cfg->title
                    : get_string('openeditor', 'block_data_flex_editor');
             $links[] = html_writer::link($editorUrl, $label,
