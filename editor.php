@@ -30,9 +30,10 @@ $PAGE->set_heading($course->fullname);
 // ブロック設定を取得（このコースに置かれた本プラグインのブロックであることも確認）
 list($blockinstance, $blockcfg) = block_data_flex_editor_get_instance($instanceid, $courseid);
 
-// URL の dataid がブロック設定の対象データベースと一致することを確認
-// かつ、そのデータベースがこのコースのものであることを確認
-if (empty($blockcfg->dataid) || (int)$blockcfg->dataid !== $dataid
+// URL の dataid がブロックの対象データベース（DBのページに置かれていればそのDB、
+// それ以外は設定の dataid）と一致し、かつこのコースのデータベースであることを確認
+$blockdataid = block_data_flex_editor_resolve_dataid($blockinstance, $blockcfg);
+if (!$blockdataid || $blockdataid !== $dataid
         || !$DB->record_exists('data', ['id' => $dataid, 'course' => $courseid])) {
     throw new moodle_exception('invaliddataid', 'block_data_flex_editor');
 }
@@ -189,6 +190,7 @@ $entriesJson = json_encode($entriesJs);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('pluginname', 'block_data_flex_editor'));
+echo block_data_flex_editor_back_to_data_link($dataid);
 
 // 代理編集できる人には、いま誰のデータを編集しているかを常に表示する（取り違え防止）
 if ($caneditothers) {

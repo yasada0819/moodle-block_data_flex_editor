@@ -88,3 +88,8 @@ $string['editingself']      = 'You are editing your own entries.';
 $string['changeuser']       = 'Choose another user';
 $string['invaliduser']      = 'The user was not found or is not related to this database/course.';
 $string['conflict']         = "This user's data was changed elsewhere after you opened the editor. Your changes were not saved. The latest data has been reloaded; please edit again.";
+
+// Placement on a database page (automatic binding)
+$string['dataid_bound']          = 'Automatically bound to this database "{$a->name}" (ID: {$a->id}). When duplicated (e.g. by copying the course), it binds to the copied database automatically.';
+$string['settings_notice_bound'] = 'After saving, click "Field role settings" on the block to assign roles to each field.';
+$string['back_to_data']          = 'Back to database';
