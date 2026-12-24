@@ -328,6 +328,20 @@ const L        = CFG.strings;
 // ===== 状態 =====
 let dndMode = 'insert'; // 'insert' | 'swap'
 let rows    = [];       // [{id, fields:{name:value}, isNew, markedDelete}]
+let lastDelRow = null;  // 最後に削除チェックをクリックした行（Shift＋クリックの起点）
+
+/**
+ * 削除チェックを付ける／外す。起点の行があれば、起点から idx までの範囲をまとめて揃える。
+ * 起点は行オブジェクトで持つので、並べ替えや行追加のあとでも今の位置から範囲を取る。
+ */
+function markDeleteRange(rows, anchorRow, idx, checked) {
+    const anchorIdx = anchorRow ? rows.indexOf(anchorRow) : -1;
+    const from = anchorIdx >= 0 ? Math.min(anchorIdx, idx) : idx;
+    const to   = anchorIdx >= 0 ? Math.max(anchorIdx, idx) : idx;
+    for (let i = from; i <= to; i++) {
+        rows[i].markedDelete = checked;
+    }
+}
 
 // ===== 初期化 =====
 function init() {
@@ -446,8 +460,14 @@ function makeRow(row, idx) {
     cb.type = 'checkbox';
     cb.className = 'del-cb';
     cb.checked = row.markedDelete;
-    cb.addEventListener('change', () => {
-        row.markedDelete = cb.checked;
+    // Shift＋クリックで、前回クリックした行から今回の行までを同じ状態（チェック／解除）に揃える。
+    // change イベントには shiftKey がないので click で受ける
+    cb.addEventListener('click', (ev) => {
+        markDeleteRange(rows, ev.shiftKey ? lastDelRow : null, idx, cb.checked);
+        lastDelRow = row;
+        if (ev.shiftKey && window.getSelection) {
+            window.getSelection().removeAllRanges();   // Shift＋クリックで文字が選択されるのを消す
+        }
         renderBody();
     });
     delTd.appendChild(cb);
